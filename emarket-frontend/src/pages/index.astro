@@ -1,0 +1,223 @@
+---
+// Pagina de login
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Market — Iniciar sesion</title>
+  <style is:global>
+    @import '../styles/global.css';
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Animated orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: -1;
+      animation: float 12s ease-in-out infinite;
+    }
+    .orb-1 {
+      width: 500px; height: 500px;
+      background: rgba(14, 165, 233, 0.07);
+      top: -150px; left: -100px;
+    }
+    .orb-2 {
+      width: 400px; height: 400px;
+      background: rgba(99, 102, 241, 0.07);
+      bottom: -100px; right: -80px;
+      animation-delay: -6s;
+    }
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33%       { transform: translate(20px, -15px) scale(1.03); }
+      66%       { transform: translate(-10px, 10px) scale(0.97); }
+    }
+
+    .login-wrap {
+      width: 100%;
+      max-width: 420px;
+      padding: 1rem;
+      animation: fadeUp .5s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .login-box {
+      background: rgba(13, 15, 30, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 20px;
+      padding: 2.75rem 2.25rem;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(14, 165, 233, 0.06);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      margin-bottom: 2rem;
+    }
+    .brand-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9 60%, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -.03em;
+    }
+
+    .login-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-bottom: .3rem;
+      letter-spacing: -.02em;
+    }
+    .login-sub {
+      color: var(--text-muted);
+      font-size: .875rem;
+      margin-bottom: 2rem;
+    }
+
+    form { display: flex; flex-direction: column; gap: 1.1rem; }
+
+    .login-footer {
+      margin-top: 1.5rem;
+      text-align: center;
+      font-size: .85rem;
+      color: var(--text-muted);
+    }
+    .login-footer a { color: var(--accent); font-weight: 600; }
+
+    /* Divider */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      margin: 1.25rem 0;
+      color: var(--text-dim);
+      font-size: .78rem;
+    }
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-subtle);
+    }
+
+    .demo-creds {
+      background: rgba(14, 165, 233, 0.06);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: .75rem 1rem;
+      font-size: .78rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+    .demo-creds strong { color: var(--accent); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div class="brand-name">E-Market</div>
+      </div>
+
+      <div class="login-title">Bienvenido de vuelta</div>
+      <div class="login-sub">Ingresa tus credenciales para continuar</div>
+
+      <div id="alert-box"></div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="tu@email.com" required />
+        </div>
+        <div class="form-group">
+          <label for="password">Contraseña</label>
+          <input type="password" id="password" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-full" id="btn-submit" style="padding:.7rem;font-size:.95rem;margin-top:.25rem;">
+          Iniciar sesion
+        </button>
+      </form>
+
+      <div class="divider">credenciales de prueba</div>
+      <div class="demo-creds">
+        <strong>Admin:</strong> admin@emarket.com / admin123<br/>
+        <strong>Cliente:</strong> cliente@emarket.com / cliente123
+      </div>
+
+      <div class="login-footer">
+        No tenes cuenta? <a href="/registro">Crear cuenta</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import { auth, session } from '../lib/api.js';
+
+    const u = session.get();
+    if (u) {
+      window.location.href = u.rol === 'ADMINISTRADOR' ? '/admin/pedidos' : '/catalogo';
+    }
+
+    const form      = document.getElementById('login-form');
+    const alertBox  = document.getElementById('alert-box');
+    const btnSubmit = document.getElementById('btn-submit');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.innerHTML = '';
+      btnSubmit.disabled = true;
+      btnSubmit.innerHTML = '<span class="spinner"></span>';
+
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      try {
+        const usuario = await auth.login(email, password);
+        session.set(usuario);
+        window.location.href = usuario.rol === 'ADMINISTRADOR' ? '/admin/pedidos' : '/catalogo';
+      } catch (err) {
+        alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = 'Iniciar sesion';
+      }
+    });
+  </script>
+</body>
+</html>

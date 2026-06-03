@@ -1,0 +1,240 @@
+---
+// Mis pedidos (cliente)
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Market — Mis pedidos</title>
+  <style is:global>
+    @import '../styles/global.css';
+
+    main { position: relative; z-index: 1; }
+
+    .page-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .page-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--text-bright);
+      letter-spacing: -.03em;
+      margin-bottom: 1.75rem;
+    }
+
+    /* Pedido card */
+    .pedido-card {
+      background: rgba(13, 16, 32, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 1rem;
+      transition: border-color .2s;
+      animation: cardIn .4s ease both;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .pedido-card:hover { border-color: var(--border); }
+
+    .pedido-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.1rem 1.35rem;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+    .pedido-id {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text-bright);
+      letter-spacing: -.01em;
+    }
+    .pedido-id span {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .85rem;
+      color: var(--accent);
+    }
+
+    .pedido-meta {
+      padding: .7rem 1.35rem;
+      font-size: .82rem;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .meta-item { display: flex; align-items: center; gap: .35rem; }
+
+    .pedido-items { padding: .25rem 1.35rem; }
+    .pedido-item-row {
+      font-size: .855rem;
+      padding: .5rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text);
+    }
+    .pedido-item-row:last-child { border-bottom: none; }
+    .pedido-item-name { display: flex; align-items: center; gap: .5rem; }
+    .pedido-item-qty {
+      font-size: .75rem;
+      background: var(--surface-3);
+      color: var(--text-muted);
+      padding: .1rem .5rem;
+      border-radius: 99px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .pedido-item-price {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .85rem;
+      color: var(--text);
+    }
+
+    .pedido-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: .85rem 1.35rem;
+      background: rgba(14, 165, 233, 0.03);
+      border-top: 1px solid var(--border-subtle);
+    }
+    .pedido-total-label { font-size: .8rem; color: var(--text-muted); }
+    .pedido-total {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      background: rgba(13, 16, 32, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+    }
+    .empty-icon { font-size: 2.5rem; margin-bottom: .75rem; opacity: .5; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="nav-placeholder"></nav>
+
+  <main>
+    <div class="page-wrap">
+      <div class="page-title">Mis pedidos</div>
+      <div id="pedidos-list">
+        <div class="empty-state"><span class="spinner"></span></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    import { pedidos as pedidosApi, carrito as carritoApi, session, formatPrecio, formatFecha } from '../lib/api.js';
+
+    const usuario = session.requireAuth('/');
+    if (!usuario) throw new Error('Sin sesion');
+
+    // Navbar
+    document.getElementById('nav-placeholder').innerHTML = `
+      <div class="navbar-brand"><a href="/catalogo">E-Market</a></div>
+      <div class="navbar-links">
+        <a href="/catalogo">Catalogo</a>
+        <a href="/carrito">Carrito <span id="cart-badge" class="badge-count" style="display:none"></span></a>
+        <a href="/pedidos" class="active">Mis pedidos</a>
+      </div>
+      <div class="navbar-user">
+        <span class="text-muted" style="font-size:.82rem;">${usuario.nombre}</span>
+        <button class="btn btn-outline btn-sm" id="btn-logout">Salir</button>
+      </div>
+    `;
+    document.getElementById('btn-logout')?.addEventListener('click', () => {
+      session.clear(); window.location.href = '/';
+    });
+
+    const badgeClase = {
+      PENDIENTE: 'badge-pendiente',
+      PAGADO:    'badge-pagado',
+      ENVIADO:   'badge-enviado',
+      ENTREGADO: 'badge-entregado',
+    };
+
+    const metodoPagoLabel = {
+      TARJETA:       '💳 Tarjeta de Credito',
+      PAYPAL:        '🌐 PayPal',
+      TRANSFERENCIA: '🏦 Transferencia Bancaria',
+    };
+
+    async function cargarPedidos() {
+      const lista = await pedidosApi.getMisPedidos(usuario.id);
+      const container = document.getElementById('pedidos-list');
+
+      if (!lista.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📦</div>
+            <p style="color:var(--text-muted);margin-bottom:1.25rem;">No tenes pedidos realizados aun</p>
+            <a href="/catalogo" class="btn btn-primary">Ir al catalogo</a>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = lista.map((p, idx) => `
+        <div class="pedido-card" style="animation-delay:${idx * 0.06}s">
+          <div class="pedido-header">
+            <div class="pedido-id">
+              Pedido <span>#${p.id.substring(0, 8).toUpperCase()}</span>
+            </div>
+            <span class="badge ${badgeClase[p.estadoNombre] || ''}">${p.estadoNombre}</span>
+          </div>
+          <div class="pedido-meta">
+            <span class="meta-item">📅 ${formatFecha(p.fecha)}</span>
+            <span class="meta-item">${metodoPagoLabel[p.metodoPagoUsado] || p.metodoPagoUsado}</span>
+          </div>
+          <div class="pedido-items">
+            ${p.items.map(item => `
+              <div class="pedido-item-row">
+                <div class="pedido-item-name">
+                  <span>${item.nombreProducto}</span>
+                  <span class="pedido-item-qty">x${item.cantidad}</span>
+                </div>
+                <span class="pedido-item-price">${formatPrecio(item.subtotal)}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="pedido-footer">
+            <span class="pedido-total-label">Total</span>
+            <span class="pedido-total">${formatPrecio(p.total)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Cargar badge del carrito
+    carritoApi.get(usuario.id).then(data => {
+      const total = (data?.items || []).reduce((sum, i) => sum + i.cantidad, 0);
+      const badge = document.getElementById('cart-badge');
+      if (badge && total > 0) {
+        badge.textContent = total > 99 ? '99+' : total;
+        badge.style.display = 'inline-flex';
+      }
+    }).catch(() => {});
+
+    cargarPedidos().catch(err => {
+      document.getElementById('pedidos-list').innerHTML =
+        `<div class="alert alert-error">Error al cargar pedidos: ${err.message}</div>`;
+    });
+  </script>
+</body>
+</html>

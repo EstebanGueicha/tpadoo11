@@ -1,0 +1,653 @@
+---
+// Catalogo de productos con arbol de categorias (Composite) y busqueda
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Market — Catalogo</title>
+  <style is:global>
+    @import '../styles/global.css';
+
+    main { position: relative; z-index: 1; }
+
+    .page-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    /* Page header */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .page-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--text-bright);
+      letter-spacing: -.03em;
+    }
+    .page-title span {
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Search */
+    .search-bar {
+      position: relative;
+      width: 280px;
+    }
+    .search-bar input {
+      width: 100%;
+      padding: .6rem 1rem .6rem 2.5rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: 99px;
+      font-family: 'Manrope', sans-serif;
+      font-size: .875rem;
+      background: var(--surface);
+      color: var(--text-bright);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .search-bar input::placeholder { color: var(--text-muted); }
+    .search-bar input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+    .search-icon {
+      position: absolute;
+      left: .9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: .9rem;
+      pointer-events: none;
+    }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 210px 1fr;
+      gap: 2rem;
+    }
+    @media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 80px;
+      align-self: start;
+    }
+    .sidebar-card {
+      background: rgba(13, 16, 32, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow-x: hidden;
+      overflow-y: auto;
+      max-height: calc(100vh - 100px);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-subtle) transparent;
+    }
+    .sidebar-card::-webkit-scrollbar { width: 4px; }
+    .sidebar-card::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-card::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 99px; }
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .85rem 1rem .7rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .sidebar-label {
+      font-family: 'Syne', sans-serif;
+      font-size: .68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--text-muted);
+    }
+    .sidebar-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .68rem;
+      color: var(--text-dim);
+      background: var(--surface-3);
+      padding: .1rem .45rem;
+      border-radius: 99px;
+    }
+
+    /* "Todos" row at the top */
+    .cat-all {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      padding: .6rem 1rem;
+      cursor: pointer;
+      font-size: .855rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background .15s, color .15s;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .cat-all:hover { background: rgba(14,165,233,0.04); color: var(--text); }
+    .cat-all.active { background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+    .cat-all-icon { font-size: .9rem; }
+
+    /* Category node wrapper */
+    .cat-node { border-bottom: 1px solid rgba(255,255,255,0.03); }
+    .cat-node:last-child { border-bottom: none; }
+
+    /* Clickable row */
+    .cat-row {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      padding: .58rem 1rem;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+      user-select: none;
+    }
+    .cat-row:hover { background: rgba(14,165,233,0.04); }
+    .cat-row.active { background: var(--accent-dim); }
+
+    .cat-row-icon { font-size: .8rem; flex-shrink: 0; }
+    .cat-row-label {
+      flex: 1;
+      font-size: .855rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color .15s;
+      line-height: 1.2;
+    }
+    .cat-row:hover  .cat-row-label { color: var(--text); }
+    .cat-row.active .cat-row-label { color: var(--accent); font-weight: 600; }
+
+    /* Chevron */
+    .cat-chevron {
+      font-size: .65rem;
+      color: var(--text-dim);
+      transition: transform .22s ease, color .15s;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .cat-row.open .cat-chevron { transform: rotate(90deg); color: var(--text-muted); }
+
+    /* Collapsible children */
+    .cat-children {
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transition: max-height .28s ease, opacity .22s ease;
+    }
+    .cat-children.open {
+      max-height: 2000px;
+      opacity: 1;
+    }
+
+    /* Sub-items */
+    .cat-sub-row {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .48rem 1rem .48rem 2.1rem;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+      border-top: 1px solid rgba(255,255,255,0.02);
+    }
+    .cat-sub-row:hover { background: rgba(14,165,233,0.035); }
+    .cat-sub-row.active { background: var(--accent-dim); }
+    .cat-sub-dot {
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      flex-shrink: 0;
+      transition: background .15s;
+    }
+    .cat-sub-row:hover  .cat-sub-dot { background: var(--text-muted); }
+    .cat-sub-row.active .cat-sub-dot { background: var(--accent); box-shadow: 0 0 5px var(--accent); }
+    .cat-sub-label {
+      font-size: .82rem;
+      font-weight: 400;
+      color: var(--text-muted);
+      transition: color .15s;
+    }
+    .cat-sub-row:hover  .cat-sub-label { color: var(--text); }
+    .cat-sub-row.active .cat-sub-label { color: var(--accent); font-weight: 600; }
+
+    /* Product grid */
+    .productos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1.25rem;
+    }
+
+    /* Product card */
+    .producto-card {
+      display: flex;
+      flex-direction: column;
+      background: rgba(13, 16, 32, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.055);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: transform .22s, border-color .22s, box-shadow .22s;
+      animation: cardIn .4s ease both;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .producto-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(14, 165, 233, 0.32);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(14,165,233,0.1), 0 0 50px rgba(14,165,233,0.05);
+    }
+
+    /* Card thumb — gradient banner */
+    .producto-thumb {
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .producto-thumb-icon {
+      font-size: 2.5rem;
+      filter: drop-shadow(0 0 12px rgba(255,255,255,0.2));
+      z-index: 1;
+    }
+    .producto-thumb::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, transparent 40%, rgba(13,16,32,0.9) 100%);
+    }
+
+    /* Card body */
+    .producto-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      padding: 1rem 1.1rem 1.1rem;
+      gap: .5rem;
+    }
+    .producto-cat {
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--text-muted);
+    }
+    .producto-nombre {
+      font-family: 'Syne', sans-serif;
+      font-size: .975rem;
+      font-weight: 700;
+      color: var(--text-bright);
+      line-height: 1.3;
+    }
+    .producto-desc {
+      font-size: .8rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      flex: 1;
+    }
+    .producto-stock-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: .3rem;
+      font-size: .75rem;
+      font-weight: 600;
+    }
+    .stock-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+    }
+    .stock-ok   { background: var(--success); box-shadow: 0 0 6px var(--success); }
+    .stock-none { background: var(--danger); }
+
+    /* Card footer */
+    .producto-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .6rem;
+      margin-top: .5rem;
+      padding-top: .75rem;
+      border-top: 1px solid rgba(255,255,255,0.045);
+    }
+    .producto-precio {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-bright);
+    }
+    .accion {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+    }
+    .accion input {
+      width: 3rem;
+      padding: .3rem .35rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text-bright);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .82rem;
+      text-align: center;
+      outline: none;
+    }
+    .accion input:focus { border-color: var(--accent); }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 1.75rem;
+      right: 1.75rem;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      color: var(--text-bright);
+      padding: .7rem 1.3rem;
+      border-radius: var(--radius);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      font-size: .875rem;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all .25s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: none; }
+    #toast.error { border-color: rgba(244,63,94,.3); background: var(--danger-dim); color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="nav-placeholder"></nav>
+
+  <main>
+    <div class="page-wrap">
+      <div class="page-header">
+        <h1 class="page-title">Catalogo <span>Tech</span></h1>
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search" placeholder="Buscar productos..." />
+        </div>
+      </div>
+
+      <div class="layout">
+        <aside class="sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-header">
+              <span class="sidebar-label">Categorias</span>
+              <span class="sidebar-count" id="cat-count">—</span>
+            </div>
+            <div id="cat-tree"></div>
+          </div>
+        </aside>
+
+        <section>
+          <div id="alert-box"></div>
+          <div id="productos-grid" class="productos-grid">
+            <div class="empty-state"><span class="spinner"></span></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    import { catalogo, carrito, session, formatPrecio } from '../lib/api.js';
+
+    const usuario = session.requireAuth('/');
+    if (!usuario) throw new Error('Sin sesion');
+
+    // Navbar
+    document.getElementById('nav-placeholder').innerHTML = `
+      <div class="navbar-brand"><a href="/catalogo">E-Market</a></div>
+      <div class="navbar-links">
+        <a href="/catalogo" class="active">Catalogo</a>
+        ${usuario.rol === 'ADMINISTRADOR'
+          ? '<a href="/admin/pedidos">Admin Pedidos</a>'
+          : '<a href="/carrito">Carrito <span id="cart-badge" class="badge-count" style="display:none"></span></a><a href="/pedidos">Mis pedidos</a>'
+        }
+      </div>
+      <div class="navbar-user">
+        <span class="text-muted" style="font-size:.82rem;">${usuario.nombre}</span>
+        <button class="btn btn-outline btn-sm" id="btn-logout">Salir</button>
+      </div>
+    `;
+    document.getElementById('btn-logout')?.addEventListener('click', () => {
+      session.clear(); window.location.href = '/';
+    });
+
+    let todosLosProductos = [];
+    let debounceTimer;
+
+    async function actualizarBadge() {
+      try {
+        const data = await carrito.get(usuario.id);
+        const total = (data.items || []).reduce((sum, i) => sum + i.cantidad, 0);
+        const badge = document.getElementById('cart-badge');
+        if (!badge) return;
+        if (total > 0) {
+          badge.textContent = total > 99 ? '99+' : total;
+          badge.style.display = 'inline-flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      } catch {}
+    }
+
+    // Category color palette for thumbs
+    const catColors = [
+      ['#0ea5e9','#6366f1'], ['#6366f1','#a78bfa'], ['#10b981','#0ea5e9'],
+      ['#f59e0b','#f97316'], ['#f43f5e','#6366f1'], ['#a78bfa','#ec4899'],
+      ['#0ea5e9','#10b981'], ['#ec4899','#f43f5e'],
+    ];
+    const catIcons = {
+      'Electronica': '💻', 'Computacion': '🖥️', 'Celulares': '📱',
+      'Audio': '🎧', 'Gaming': '🎮', 'Camaras': '📷',
+      'TV': '📺', 'Accesorios': '🖱️', 'Redes': '📡',
+      'default': '⚡'
+    };
+
+    function getCatColor(nombre, idx) {
+      return catColors[idx % catColors.length];
+    }
+    function getCatIcon(nombre) {
+      if (!nombre) return catIcons.default;
+      for (const key of Object.keys(catIcons)) {
+        if (nombre.toLowerCase().includes(key.toLowerCase())) return catIcons[key];
+      }
+      return catIcons.default;
+    }
+
+    async function init() {
+      const [prods, cats] = await Promise.all([
+        catalogo.getProductos(),
+        catalogo.getCategorias(),
+      ]);
+      todosLosProductos = prods;
+      renderCategorias(cats);
+      renderProductos(prods);
+      actualizarBadge();
+    }
+
+    function setActiveRow(el) {
+      document.querySelectorAll('.cat-all, .cat-row, .cat-sub-row').forEach(e => e.classList.remove('active'));
+      if (el) el.classList.add('active');
+    }
+
+    async function selectCategoria(id, el) {
+      setActiveRow(el);
+      if (id === '__all__') {
+        renderProductos(todosLosProductos);
+      } else {
+        const prods = await catalogo.getProductosPorCategoriaId(id);
+        renderProductos(prods);
+      }
+    }
+
+    function renderCategorias(cats) {
+      const tree = document.getElementById('cat-tree');
+      const countEl = document.getElementById('cat-count');
+      if (countEl) countEl.textContent = cats.length;
+
+      // "Todos" row
+      const allRow = document.createElement('div');
+      allRow.className = 'cat-all active';
+      allRow.dataset.nombre = '__all__';
+      allRow.innerHTML = `<span class="cat-all-icon">▦</span><span>Todos los productos</span>`;
+      allRow.addEventListener('click', () => selectCategoria('__all__', allRow));
+      tree.appendChild(allRow);
+
+      function renderNodo(cat, container, depth) {
+        const node = document.createElement('div');
+        node.className = 'cat-node';
+        const hasSubs = cat.subcategorias?.length > 0;
+
+        // Main row
+        const row = document.createElement('div');
+        row.className = 'cat-row';
+        row.dataset.nombre = cat.nombre;
+        row.style.paddingLeft = depth > 0 ? `${1 + depth * 0.9}rem` : '1rem';
+        row.innerHTML = `
+          <span class="cat-row-label">${cat.nombre}</span>
+          ${hasSubs ? '<span class="cat-chevron">›</span>' : ''}
+        `;
+
+        // Children container
+        let childrenEl = null;
+        if (hasSubs) {
+          childrenEl = document.createElement('div');
+          childrenEl.className = 'cat-children';
+          cat.subcategorias.forEach(sub => {
+            // sub-items rendered as cat-sub-row for leaf level or recurse
+            if (!sub.subcategorias?.length) {
+              const subRow = document.createElement('div');
+              subRow.className = 'cat-sub-row';
+              subRow.dataset.nombre = sub.nombre;
+              subRow.innerHTML = `<span class="cat-sub-dot"></span><span class="cat-sub-label">${sub.nombre}</span>`;
+              subRow.addEventListener('click', (e) => {
+                e.stopPropagation();
+                selectCategoria(sub.id, subRow);
+              });
+              childrenEl.appendChild(subRow);
+            } else {
+              renderNodo(sub, childrenEl, depth + 1);
+            }
+          });
+
+          row.addEventListener('click', () => {
+            const isOpen = row.classList.contains('open');
+            row.classList.toggle('open', !isOpen);
+            childrenEl.classList.toggle('open', !isOpen);
+            selectCategoria(cat.id, row);
+          });
+        } else {
+          row.addEventListener('click', () => selectCategoria(cat.id, row));
+        }
+
+        node.appendChild(row);
+        if (childrenEl) node.appendChild(childrenEl);
+        container.appendChild(node);
+      }
+
+      cats.forEach(cat => renderNodo(cat, tree, 0));
+    }
+
+    function renderProductos(prods) {
+      const grid = document.getElementById('productos-grid');
+      if (!prods.length) {
+        grid.innerHTML = '<div class="empty-state">No hay productos en esta categoria.</div>';
+        return;
+      }
+      grid.innerHTML = prods.map((p, idx) => {
+        const [c1, c2] = getCatColor(p.categoriaNombre, idx);
+        const icon     = getCatIcon(p.categoriaNombre);
+        const inStock  = p.stock > 0;
+        return `
+          <div class="producto-card" style="animation-delay:${idx * 0.04}s">
+            <div class="producto-thumb" style="background: linear-gradient(135deg, ${c1}22, ${c2}33);">
+              <div class="producto-thumb-icon">${icon}</div>
+            </div>
+            <div class="producto-body">
+              <span class="producto-cat">${p.categoriaNombre || 'General'}</span>
+              <div class="producto-nombre">${p.nombre}</div>
+              <p class="producto-desc">${p.descripcion}</p>
+              <div class="producto-stock-tag">
+                <span class="stock-dot ${inStock ? 'stock-ok' : 'stock-none'}"></span>
+                <span style="color:${inStock ? 'var(--success)' : 'var(--danger)'}">
+                  ${inStock ? `${p.stock} en stock` : 'Sin stock'}
+                </span>
+              </div>
+              <div class="producto-footer">
+                <span class="producto-precio">${formatPrecio(p.precio)}</span>
+                <div class="accion">
+                  <input type="number" class="input-qty" min="1" max="${p.stock}" value="1" ${!inStock ? 'disabled' : ''} />
+                  <button class="btn btn-primary btn-sm btn-agregar" data-id="${p.id}" data-nombre="${p.nombre}" ${!inStock ? 'disabled' : ''}>
+                    + Agregar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.btn-agregar').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const card     = btn.closest('.producto-card');
+          const cantidad = parseInt(card.querySelector('.input-qty').value) || 1;
+          btn.disabled = true;
+          try {
+            await carrito.agregar(usuario.id, btn.dataset.id, cantidad);
+            mostrarToast(`"${btn.dataset.nombre}" agregado al carrito`);
+            actualizarBadge();
+          } catch (err) {
+            mostrarToast(err.message, true);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    document.getElementById('search').addEventListener('input', (e) => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(async () => {
+        const q = e.target.value.trim();
+        try {
+          const prods = await catalogo.getProductos(q);
+          renderProductos(prods);
+        } catch {}
+      }, 300);
+    });
+
+    function mostrarToast(msg, error = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = error ? 'error show' : 'show';
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => { toast.className = ''; }, 2600);
+    }
+
+    init().catch(err => {
+      document.getElementById('productos-grid').innerHTML =
+        `<div class="alert alert-error">Error al cargar productos: ${err.message}</div>`;
+    });
+  </script>
+</body>
+</html>

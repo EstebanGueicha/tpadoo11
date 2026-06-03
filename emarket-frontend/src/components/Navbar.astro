@@ -1,0 +1,44 @@
+---
+// Navbar — lee sesion desde localStorage (client-side)
+---
+<nav class="navbar">
+  <div class="navbar-brand">
+    <a href="/catalogo">E-Market</a>
+  </div>
+  <div class="navbar-links" id="navbar-links">
+    <a href="/catalogo">Catalogo</a>
+    <a href="/carrito">Carrito <span id="carrito-count" class="badge-count"></span></a>
+    <a href="/pedidos">Mis pedidos</a>
+    <a href="/admin/pedidos" id="link-admin" style="display:none">Admin</a>
+  </div>
+  <div class="navbar-user" id="navbar-user">
+    <span id="user-info" class="text-muted"></span>
+    <button class="btn btn-outline btn-sm" id="btn-logout" style="display:none">Cerrar sesion</button>
+    <a href="/" class="btn btn-primary btn-sm" id="btn-login" style="display:none">Iniciar sesion</a>
+  </div>
+</nav>
+
+<!-- Estilos de navbar en global.css -->
+
+<script>
+import { session } from '../lib/api.js';
+
+const usuario = session.get();
+const userInfo   = document.getElementById('user-info');
+const btnLogout  = document.getElementById('btn-logout');
+const btnLogin   = document.getElementById('btn-login');
+const linkAdmin  = document.getElementById('link-admin');
+
+if (usuario) {
+  if (userInfo)  userInfo.textContent  = `${usuario.nombre} (${usuario.rol})`;
+  if (btnLogout) btnLogout.style.display = 'inline-flex';
+  if (linkAdmin && usuario.rol === 'ADMINISTRADOR') linkAdmin.style.display = 'inline';
+} else {
+  if (btnLogin) btnLogin.style.display = 'inline-flex';
+}
+
+btnLogout?.addEventListener('click', () => {
+  session.clear();
+  window.location.href = '/';
+});
+</script>

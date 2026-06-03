@@ -1,0 +1,26 @@
+---
+// Arbol de categorias interactivo — renderizado desde JS en catalogo.astro
+---
+<div class="categoria-tree" id="categoria-tree">
+  <div class="categoria-item active" data-nombre="">
+    Todas las categorias
+  </div>
+</div>
+
+<style>
+.categoria-tree { display: flex; flex-direction: column; gap: .15rem; }
+.categoria-item {
+  padding: .4rem .6rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: .88rem;
+  color: var(--color-text);
+  transition: background .1s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.categoria-item:hover { background: var(--color-bg); }
+.categoria-item.active { background: #dbeafe; color: var(--color-primary); font-weight: 600; }
+.categoria-children { margin-left: 1rem; }
+</style>

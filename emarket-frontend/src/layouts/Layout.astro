@@ -1,0 +1,23 @@
+---
+export interface Props {
+  title?: string;
+}
+const { title = 'E-Market' } = Astro.props;
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title} — E-Market</title>
+  <style is:global>
+    @import '../styles/global.css';
+  </style>
+</head>
+<body>
+  <slot name="navbar" />
+  <main>
+    <slot />
+  </main>
+</body>
+</html>

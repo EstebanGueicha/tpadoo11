@@ -1,0 +1,33 @@
+#!/bin/sh
+# Maven Wrapper script — descarga Maven 3.9.6 si no esta en PATH
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+MAVEN_HOME="$SCRIPT_DIR/.mvn/cache/apache-maven-3.9.6"
+MAVEN_ZIP="$SCRIPT_DIR/.mvn/cache/apache-maven-3.9.6-bin.zip"
+MAVEN_URL="https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.6/apache-maven-3.9.6-bin.zip"
+
+# Si Maven ya esta en PATH, usarlo directamente
+if command -v mvn >/dev/null 2>&1; then
+    exec mvn "$@"
+fi
+
+# Si no, descargar y cachear
+if [ ! -f "$MAVEN_HOME/bin/mvn" ]; then
+    echo "[mvnw] Maven no encontrado. Descargando Maven 3.9.6..."
+    mkdir -p "$SCRIPT_DIR/.mvn/cache"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "$MAVEN_URL" -o "$MAVEN_ZIP"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q "$MAVEN_URL" -O "$MAVEN_ZIP"
+    else
+        echo "[ERROR] Instala curl o wget, o instala Maven manualmente: brew install maven"
+        exit 1
+    fi
+    unzip -q "$MAVEN_ZIP" -d "$SCRIPT_DIR/.mvn/cache"
+    rm "$MAVEN_ZIP"
+    echo "[mvnw] Maven 3.9.6 listo."
+fi
+
+export JAVA_HOME="${JAVA_HOME:-$(java -XshowSettings:all -version 2>&1 | grep 'java.home' | awk '{print $3}')}"
+exec "$MAVEN_HOME/bin/mvn" "$@"
