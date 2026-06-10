@@ -1,4 +1,24 @@
+# Informe 2 — Diseño: Diagramas UML y Patrones
+
+> Los diagramas se incluyen en dos formatos: **imagen PNG** (embebida abajo, lista para el informe)
+> y **archivo `.drawio` editable** (carpeta `diagramas/`, se abre en https://app.diagrams.net
+> o con la extensión Draw.io de VS Code).
+
+## 0. Diagrama de Casos de Uso
+
+![Diagrama de casos de uso](diagramas/diagrama_casos_de_uso.png)
+
+Actores: **Usuario no registrado** (solo puede registrarse), **Cliente** (navega el catálogo,
+gestiona su carrito, confirma compras y consulta sus pedidos) y **Administrador** (gestiona
+pedidos y realiza los ABM de productos, categorías y clientes). Los casos *Procesar pago* y
+*Notificar cliente* se modelan con `«include»` porque son pasos obligatorios de los casos que
+los incluyen, y es donde intervienen los patrones Simple Factory + Strategy y Observer.
+
+---
+
 ## 1. Diagrama de Clases Principal
+
+![Diagrama de clases](diagramas/diagrama_clases.png)
 
 ```mermaid
 classDiagram
@@ -57,6 +77,7 @@ classDiagram
         -descripcion: String
         -precio: double
         -stock: int
+        -activo: boolean
         -categoria: Categoria
         +verificarStock(cantidad): boolean
         +descontarStock(cantidad): void
@@ -76,6 +97,12 @@ classDiagram
         -productos: List~Producto~
         +agregarSubcategoria(c: Categoria): void
         +agregarProducto(p: Producto): void
+    }
+
+    %% --- PATTERN: Simple Factory ---
+    class MetodoPagoFactory {
+        <<factory>>
+        +crear(nombre: String)$ MetodoPago
     }
 
     %% --- PATTERN: Strategy ---
@@ -170,6 +197,11 @@ classDiagram
     Categoria "1" o-- "0..*" Categoria : subcategorias
     Categoria "1" o-- "0..*" Producto : tiene
 
+    MetodoPagoFactory ..> MetodoPago : crea
+    MetodoPagoFactory ..> TarjetaCredito : instancia
+    MetodoPagoFactory ..> PayPal : instancia
+    MetodoPagoFactory ..> Transferencia : instancia
+
     MetodoPago <|.. TarjetaCredito
     MetodoPago <|.. PayPal
     MetodoPago <|.. Transferencia
@@ -188,50 +220,56 @@ classDiagram
 
 ## 2. Diagrama de Secuencia — CU04: Confirmar Compra
 
+![Secuencia confirmar compra](diagramas/secuencia_confirmar_compra.png)
+
 ```mermaid
 sequenceDiagram
     actor Cliente
-    participant Carrito
+    participant Sistema as PedidoService
+    participant Carrito as CarritoService
+    participant Factory as MetodoPagoFactory
+    participant Pago as MetodoPago (Strategy)
     participant Pedido
-    participant MetodoPago
-    participant Observer
+    participant Obs as Observer
 
-    Cliente->>Carrito: confirmarCompra()
-    Carrito->>Carrito: calcularTotal()
-    Carrito-->>Cliente: total calculado
+    Cliente->>Sistema: confirmarCompra(clienteId, metodoPago)
+    Sistema->>Carrito: getItemsSnapshot(clienteId)
+    Carrito-->>Sistema: items del carrito
+    Sistema->>Sistema: calcular total
 
-    Cliente->>Pedido: elegirMetodoPago(metodo)
-    Cliente->>MetodoPago: procesarPago(total)
+    Sistema->>Factory: crear(metodoPago)
+    Note over Factory: PATRON SIMPLE FACTORY
+    Factory-->>Sistema: estrategia concreta
+
+    Sistema->>Pago: procesarPago(total)
+    Note over Pago: PATRON STRATEGY
 
     alt Pago exitoso
-        MetodoPago-->>Cliente: true
-        Cliente->>Carrito: verificarStock()
-        Carrito-->>Cliente: stock OK
+        Pago-->>Sistema: true
 
-        Cliente->>Pedido: crearPedido(items, metodoPago)
-        Note over Pedido: estado = EstadoPendiente
-
-        loop Por cada producto
-            Pedido->>Carrito: descontarStock(producto, cantidad)
+        loop Por cada producto del carrito
+            Sistema->>Sistema: descontarStock(producto, cantidad)
         end
 
-        Pedido->>Pedido: avanzarEstado()
-        Note over Pedido: estado = EstadoPagado
+        Sistema->>Pedido: crear Pedido(items, metodoPago)
+        Note over Pedido: estado inicial = PENDIENTE (State)
 
-        Pedido->>Observer: notificar(pedido)
-        Observer-->>Cliente: notificación enviada (email/SMS/push)
+        Sistema->>Pedido: agregarObserver(observers del cliente)
+        Note over Pedido,Obs: PATRON OBSERVER
 
-        Pedido-->>Cliente: pedido creado OK
-        Carrito->>Carrito: vaciar()
+        Sistema->>Carrito: vaciar(clienteId)
+        Sistema-->>Cliente: pedido creado OK (PENDIENTE)
     else Pago rechazado
-        MetodoPago-->>Cliente: false
-        Cliente-->>Cliente: mostrar error, no se crea pedido
+        Pago-->>Sistema: false
+        Sistema-->>Cliente: error: pago rechazado, no se crea pedido
     end
 ```
 
 ---
 
 ## 3. Diagrama de Secuencia — CU05: Cambiar Estado de Pedido
+
+![Secuencia cambiar estado](diagramas/secuencia_cambiar_estado.png)
 
 ```mermaid
 sequenceDiagram
@@ -270,3 +308,52 @@ sequenceDiagram
         SistemaAdmin-->>Administrador: mostrar error
     end
 ```
+
+---
+
+## 4. ABM de Productos, Categorías y Clientes (panel admin)
+
+Se incorporó la gestión completa (alta, baja y modificación) de las tres entidades desde el
+rol **Administrador**, accesible en el frontend en `/admin/productos`, `/admin/categorias` y
+`/admin/clientes`, y en el backend bajo `/api/admin/**` (`AdminController`).
+
+### 4.1 Decisiones de diseño
+
+**Baja lógica de productos.** `Producto` incorpora el atributo `activo: boolean`. Al eliminar
+un producto no se borra la fila: se marca inactivo. Así los pedidos históricos que lo
+referencian (`ItemCarrito → Producto`) conservan su integridad, mientras el catálogo del
+cliente filtra solo activos (`findByActivoTrue`). El carrito también rechaza agregar productos
+inactivos. El panel admin permite reactivarlos.
+
+**Eliminación segura de categorías.** Por la jerarquía **Composite** de `Categoria`, solo se
+permite eliminar categorías vacías (sin subcategorías ni productos). Al mover una categoría de
+padre se valida que el nuevo padre no sea descendiente de ella (evita ciclos en el árbol).
+
+**Eliminación segura de clientes.** No se permite borrar un cliente con pedidos registrados,
+para preservar el historial comercial. La edición permite cambiar nombre, email (con control
+de unicidad), contraseña (opcional: vacía = no se modifica) y los canales de notificación del
+patrón **Observer** (EMAIL / SMS / PUSH).
+
+**Validación de rol centralizada.** El componente `ValidadorRol` (GRASP Indirección / DRY)
+verifica en la capa de servicio que el `adminId` recibido corresponda a un usuario con rol
+`ADMINISTRADOR` antes de ejecutar cualquier operación de escritura. Un cliente que intente
+invocar los endpoints admin recibe `400 — Operación no permitida`.
+
+### 4.2 Patrón Simple Factory
+
+Se agregó `MetodoPagoFactory` (paquete `patron/factory`), que centraliza la creación de las
+estrategias de pago: `crear("TARJETA" | "PAYPAL" | "TRANSFERENCIA")` devuelve la implementación
+concreta de `MetodoPago`. `PedidoService` ya no conoce las clases concretas (DIP): la factory
+crea, la **Strategy** ejecuta. Para sumar un nuevo medio de pago solo se modifica la factory.
+
+### 4.3 Patrones en el sistema (resumen)
+
+| Patrón | Dónde | Rol |
+|---|---|---|
+| State | `EstadoPedido` + estados concretos | Ciclo de vida del pedido (Pendiente → Pagado → Enviado → Entregado) |
+| Strategy | `MetodoPago` + implementaciones | Procesamiento de pago intercambiable |
+| Simple Factory | `MetodoPagoFactory` | Creación centralizada de las estrategias de pago |
+| Observer | `Observer` + Email/SMS/Push | Notificaciones al cliente ante cambios del pedido |
+| Composite | `Categoria` (parent / subcategorías) | Jerarquía de categorías de profundidad arbitraria |
+| Singleton | Beans de Spring (`@Service`, `@Component`, `@RestController`) | Una única instancia de cada service/controller en el contenedor |
+

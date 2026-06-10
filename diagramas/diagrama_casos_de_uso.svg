@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 980" font-family="Helvetica, Arial, sans-serif">
+<rect width="1280" height="980" fill="white"/>
+<rect x="270" y="60" width="700" height="880" fill="#fafaff" stroke="#5b5fc7" stroke-width="2" rx="8"/>
+<text x="620" y="92" text-anchor="middle" font-size="20" font-weight="bold" fill="#3b3f9e">Sistema E-Market</text>
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+<path d="M0,0 L9,4 L0,8" fill="none" stroke="#555" stroke-width="1.4"/></marker></defs>
+<g stroke="#333" stroke-width="2" fill="none">
+      <circle cx="120" cy="110" r="14" fill="#fff"/>
+      <line x1="120" y1="124" x2="120" y2="162"/>
+      <line x1="100" y1="138" x2="140" y2="138"/>
+      <line x1="120" y1="162" x2="104" y2="188"/>
+      <line x1="120" y1="162" x2="136" y2="188"/>
+    </g><text x="120" y="208" text-anchor="middle" font-size="14" font-weight="bold">Usuario</text><text x="120" y="224" text-anchor="middle" font-size="14" font-weight="bold">no registrado</text>
+<g stroke="#333" stroke-width="2" fill="none">
+      <circle cx="120" cy="480" r="14" fill="#fff"/>
+      <line x1="120" y1="494" x2="120" y2="532"/>
+      <line x1="100" y1="508" x2="140" y2="508"/>
+      <line x1="120" y1="532" x2="104" y2="558"/>
+      <line x1="120" y1="532" x2="136" y2="558"/>
+    </g><text x="120" y="578" text-anchor="middle" font-size="14" font-weight="bold">Cliente</text>
+<g stroke="#333" stroke-width="2" fill="none">
+      <circle cx="1140" cy="460" r="14" fill="#fff"/>
+      <line x1="1140" y1="474" x2="1140" y2="512"/>
+      <line x1="1120" y1="488" x2="1160" y2="488"/>
+      <line x1="1140" y1="512" x2="1124" y2="538"/>
+      <line x1="1140" y1="512" x2="1156" y2="538"/>
+    </g><text x="1140" y="558" text-anchor="middle" font-size="14" font-weight="bold">Administrador</text>
+<ellipse cx="420" cy="130" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="420" y="127" text-anchor="middle" font-size="13.5">CU01</text><text x="420" y="143" text-anchor="middle" font-size="13.5">Registrarse</text>
+<ellipse cx="420" cy="230" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="420" y="227" text-anchor="middle" font-size="13.5">CU02</text><text x="420" y="243" text-anchor="middle" font-size="13.5">Iniciar sesion</text>
+<ellipse cx="420" cy="330" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="420" y="327" text-anchor="middle" font-size="13.5">CU03 Navegar y</text><text x="420" y="343" text-anchor="middle" font-size="13.5">filtrar catalogo</text>
+<ellipse cx="420" cy="430" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="420" y="427" text-anchor="middle" font-size="13.5">CU04 Agregar</text><text x="420" y="443" text-anchor="middle" font-size="13.5">producto al carrito</text>
+<ellipse cx="420" cy="530" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="420" y="527" text-anchor="middle" font-size="13.5">CU05 Modificar /</text><text x="420" y="543" text-anchor="middle" font-size="13.5">vaciar carrito</text>
+<ellipse cx="420" cy="640" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="420" y="637" text-anchor="middle" font-size="13.5">CU06</text><text x="420" y="653" text-anchor="middle" font-size="13.5">Confirmar compra</text>
+<ellipse cx="420" cy="760" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="420" y="757" text-anchor="middle" font-size="13.5">CU07</text><text x="420" y="773" text-anchor="middle" font-size="13.5">Ver mis pedidos</text>
+<ellipse cx="660" cy="700" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="660" y="697" text-anchor="middle" font-size="13.5">Procesar pago</text><text x="660" y="713" text-anchor="middle" font-size="13.5">(Strategy + Factory)</text>
+<ellipse cx="660" cy="850" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="660" y="847" text-anchor="middle" font-size="13.5">Notificar cliente</text><text x="660" y="863" text-anchor="middle" font-size="13.5">(Observer)</text>
+<ellipse cx="840" cy="230" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="840" y="227" text-anchor="middle" font-size="13.5">CU09 ABM</text><text x="840" y="243" text-anchor="middle" font-size="13.5">de productos</text>
+<ellipse cx="840" cy="330" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="840" y="327" text-anchor="middle" font-size="13.5">CU10 ABM</text><text x="840" y="343" text-anchor="middle" font-size="13.5">de categorias</text>
+<ellipse cx="840" cy="430" rx="95" ry="27" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="840" y="427" text-anchor="middle" font-size="13.5">CU11 ABM</text><text x="840" y="443" text-anchor="middle" font-size="13.5">de clientes</text>
+<ellipse cx="840" cy="550" rx="95" ry="32" fill="#e8f4fd" stroke="#1c7ed6" stroke-width="1.8"/><text x="840" y="539" text-anchor="middle" font-size="13.5">CU08 Cambiar</text><text x="840" y="555" text-anchor="middle" font-size="13.5">estado de pedido</text><text x="840" y="571" text-anchor="middle" font-size="13.5">(State)</text>
+<line x1="150" y1="150" x2="325" y2="132" stroke="#555" stroke-width="1.5"/>
+<line x1="150" y1="510" x2="325" y2="235" stroke="#555" stroke-width="1.5"/>
+<line x1="150" y1="515" x2="325" y2="332" stroke="#555" stroke-width="1.5"/>
+<line x1="150" y1="520" x2="325" y2="430" stroke="#555" stroke-width="1.5"/>
+<line x1="150" y1="525" x2="325" y2="528" stroke="#555" stroke-width="1.5"/>
+<line x1="150" y1="530" x2="325" y2="635" stroke="#555" stroke-width="1.5"/>
+<line x1="150" y1="535" x2="325" y2="752" stroke="#555" stroke-width="1.5"/>
+<line x1="1110" y1="490" x2="935" y2="552" stroke="#555" stroke-width="1.5"/>
+<line x1="1110" y1="485" x2="935" y2="432" stroke="#555" stroke-width="1.5"/>
+<line x1="1110" y1="480" x2="935" y2="333" stroke="#555" stroke-width="1.5"/>
+<line x1="1110" y1="475" x2="935" y2="234" stroke="#555" stroke-width="1.5"/>
+<line x1="1110" y1="495" x2="515" y2="245" stroke="#555" stroke-width="1.5"/>
+<line x1="470" y1="666" x2="600" y2="690" stroke="#555" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/><text x="535" y="672" text-anchor="middle" font-size="12" font-style="italic" fill="#444">&#171;include&#187;</text>
+<line x1="450" y1="667" x2="580" y2="833" stroke="#555" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/><text x="545" y="755" text-anchor="middle" font-size="12" font-style="italic" fill="#444">&#171;include&#187;</text>
+<line x1="800" y1="580" x2="720" y2="828" stroke="#555" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/><text x="800" y="720" text-anchor="middle" font-size="12" font-style="italic" fill="#444">&#171;include&#187;</text>
+</svg>

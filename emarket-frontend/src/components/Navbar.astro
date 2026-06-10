@@ -9,7 +9,10 @@
     <a href="/catalogo">Catalogo</a>
     <a href="/carrito">Carrito <span id="carrito-count" class="badge-count"></span></a>
     <a href="/pedidos">Mis pedidos</a>
-    <a href="/admin/pedidos" id="link-admin" style="display:none">Admin</a>
+    <a href="/admin/pedidos" class="link-admin" style="display:none">Admin Pedidos</a>
+    <a href="/admin/productos" class="link-admin" style="display:none">Admin Productos</a>
+    <a href="/admin/categorias" class="link-admin" style="display:none">Admin Categorias</a>
+    <a href="/admin/clientes" class="link-admin" style="display:none">Admin Clientes</a>
   </div>
   <div class="navbar-user" id="navbar-user">
     <span id="user-info" class="text-muted"></span>
@@ -27,12 +30,14 @@ const usuario = session.get();
 const userInfo   = document.getElementById('user-info');
 const btnLogout  = document.getElementById('btn-logout');
 const btnLogin   = document.getElementById('btn-login');
-const linkAdmin  = document.getElementById('link-admin');
+const linksAdmin = document.querySelectorAll('.link-admin');
 
 if (usuario) {
   if (userInfo)  userInfo.textContent  = `${usuario.nombre} (${usuario.rol})`;
   if (btnLogout) btnLogout.style.display = 'inline-flex';
-  if (linkAdmin && usuario.rol === 'ADMINISTRADOR') linkAdmin.style.display = 'inline';
+  if (usuario.rol === 'ADMINISTRADOR') {
+    linksAdmin.forEach(l => { l.style.display = 'inline'; });
+  }
 } else {
   if (btnLogin) btnLogin.style.display = 'inline-flex';
 }

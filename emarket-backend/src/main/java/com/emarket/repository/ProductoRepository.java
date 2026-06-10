@@ -7,4 +7,8 @@ import java.util.List;
 
 public interface ProductoRepository extends JpaRepository<Producto, String> {
     List<Producto> findByNombreContainingIgnoreCase(String nombre);
+
+    // Catalogo cliente: solo productos activos (baja logica)
+    List<Producto> findByActivoTrue();
+    List<Producto> findByNombreContainingIgnoreCaseAndActivoTrue(String nombre);
 }

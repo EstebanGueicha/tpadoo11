@@ -1,0 +1,305 @@
+---
+// Panel de administracion: ABM de clientes
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Market — Admin: Clientes</title>
+  <style is:global>
+    @import '../../styles/global.css';
+
+    main { position: relative; z-index: 1; }
+    .page-wrap { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .page-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;
+    }
+    .page-title {
+      font-family: 'Syne', sans-serif; font-size: 1.75rem; font-weight: 800;
+      color: var(--text-bright); letter-spacing: -.03em;
+    }
+    .admin-badge {
+      display: inline-flex; align-items: center; gap: .4rem;
+      background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2);
+      color: var(--warning); font-size: .72rem; font-weight: 700;
+      letter-spacing: .08em; text-transform: uppercase;
+      padding: .25rem .7rem; border-radius: 99px;
+    }
+
+    .form-card {
+      background: rgba(13, 16, 32, 0.9); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem;
+      display: none;
+    }
+    .form-card.open { display: block; }
+    .form-card h3 {
+      font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700;
+      color: var(--text-bright); margin-bottom: 1rem;
+    }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem; margin-bottom: 1rem;
+    }
+    .form-actions { display: flex; gap: .7rem; }
+
+    /* Checkboxes de notificaciones (Observer) */
+    .notif-group { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
+    .notif-group label {
+      display: flex; align-items: center; gap: .45rem;
+      font-size: .85rem; color: var(--text); cursor: pointer;
+      text-transform: none; letter-spacing: 0;
+    }
+    .notif-group input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+
+    .tabla-wrap {
+      background: rgba(13, 16, 32, 0.9); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg); overflow: hidden;
+    }
+    .tabla-wrap table { width: 100%; border-collapse: collapse; }
+    .tabla-wrap th {
+      padding: .85rem 1.1rem; background: var(--surface);
+      font-family: 'Syne', sans-serif; font-size: .7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .1em; color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle); text-align: left;
+    }
+    .tabla-wrap td {
+      padding: .9rem 1.1rem; border-bottom: 1px solid rgba(255,255,255,0.03);
+      color: var(--text); vertical-align: middle;
+    }
+    .tabla-wrap tr:last-child td { border-bottom: none; }
+    .tabla-wrap tr:hover td { background: rgba(14, 165, 233, 0.025); }
+
+    .client-name { font-weight: 600; font-size: .9rem; color: var(--text-bright); }
+    .client-email { font-size: .78rem; color: var(--text-muted); margin-top: .1rem; }
+    .badge-notif {
+      background: var(--accent-dim); color: var(--accent);
+      font-size: .68rem; padding: .15rem .5rem; border-radius: 99px;
+      margin-right: .3rem; font-weight: 700;
+    }
+    .acciones { display: flex; gap: .4rem; }
+    .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="nav-placeholder"></nav>
+
+  <main>
+    <div class="page-wrap">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <div class="page-title">Gestion de clientes</div>
+          <span class="admin-badge">⚙ Admin</span>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btn-nuevo">+ Nuevo cliente</button>
+      </div>
+
+      <div id="alert-box"></div>
+
+      <div class="form-card" id="form-card">
+        <h3 id="form-title">Nuevo cliente</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="f-nombre">Nombre *</label>
+            <input id="f-nombre" type="text" placeholder="Ej: Juan Perez" />
+          </div>
+          <div class="form-group">
+            <label for="f-email">Email *</label>
+            <input id="f-email" type="email" placeholder="juan@mail.com" />
+          </div>
+          <div class="form-group">
+            <label for="f-password" id="label-password">Contrasena *</label>
+            <input id="f-password" type="password" placeholder="Minimo 6 caracteres" />
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label>Canales de notificacion (Observer)</label>
+          <div class="notif-group">
+            <label><input type="checkbox" id="n-email" value="EMAIL" checked /> Email</label>
+            <label><input type="checkbox" id="n-sms"   value="SMS" /> SMS</label>
+            <label><input type="checkbox" id="n-push"  value="PUSH" /> Push</label>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary btn-sm" id="btn-guardar">Guardar</button>
+          <button class="btn btn-outline btn-sm" id="btn-cancelar">Cancelar</button>
+        </div>
+      </div>
+
+      <div class="tabla-wrap">
+        <div id="tabla-clientes">
+          <div class="empty-state"><span class="spinner"></span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    import { admin, session } from '../../lib/api.js';
+
+    const usuario = session.requireAdmin();
+    if (!usuario) throw new Error('Sin permisos');
+
+    document.getElementById('nav-placeholder').innerHTML = `
+      <div class="navbar-brand"><a href="/catalogo">E-Market</a></div>
+      <div class="navbar-links">
+        <a href="/catalogo">Catalogo</a>
+        <a href="/admin/pedidos">Pedidos</a>
+        <a href="/admin/productos">Productos</a>
+        <a href="/admin/categorias">Categorias</a>
+        <a href="/admin/clientes" class="active">Clientes</a>
+      </div>
+      <div class="navbar-user">
+        <span style="font-size:.75rem;font-weight:700;color:var(--warning);background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);padding:.2rem .6rem;border-radius:99px;">ADMIN</span>
+        <span class="text-muted" style="font-size:.82rem;">${usuario.nombre}</span>
+        <button class="btn btn-outline btn-sm" id="btn-logout">Salir</button>
+      </div>
+    `;
+    document.getElementById('btn-logout')?.addEventListener('click', () => {
+      session.clear(); window.location.href = '/';
+    });
+
+    // ---------- Estado ----------
+    let clientesCache = [];
+    let editandoId = null;
+
+    const formCard  = document.getElementById('form-card');
+    const formTitle = document.getElementById('form-title');
+    const alertBox  = document.getElementById('alert-box');
+
+    function mostrarAlerta(tipo, msg) {
+      alertBox.innerHTML = `<div class="alert alert-${tipo}">${msg}</div>`;
+    }
+
+    function notificacionesSeleccionadas() {
+      return ['n-email', 'n-sms', 'n-push']
+        .map(id => document.getElementById(id))
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+    }
+
+    // ---------- Formulario ----------
+    function abrirForm(cliente = null) {
+      editandoId = cliente ? cliente.id : null;
+      formTitle.textContent = cliente ? `Editar: ${cliente.nombre}` : 'Nuevo cliente';
+      document.getElementById('f-nombre').value   = cliente?.nombre ?? '';
+      document.getElementById('f-email').value    = cliente?.email ?? '';
+      document.getElementById('f-password').value = '';
+      document.getElementById('label-password').textContent =
+        cliente ? 'Contrasena (vacio = no cambiar)' : 'Contrasena *';
+      const tipos = cliente?.tiposNotificacion ?? ['EMAIL'];
+      document.getElementById('n-email').checked = tipos.includes('EMAIL');
+      document.getElementById('n-sms').checked   = tipos.includes('SMS');
+      document.getElementById('n-push').checked  = tipos.includes('PUSH');
+      formCard.classList.add('open');
+      document.getElementById('f-nombre').focus();
+    }
+
+    function cerrarForm() {
+      formCard.classList.remove('open');
+      editandoId = null;
+    }
+
+    document.getElementById('btn-nuevo').addEventListener('click', () => abrirForm());
+    document.getElementById('btn-cancelar').addEventListener('click', cerrarForm);
+
+    document.getElementById('btn-guardar').addEventListener('click', async () => {
+      alertBox.innerHTML = '';
+      const datos = {
+        nombre:            document.getElementById('f-nombre').value.trim(),
+        email:             document.getElementById('f-email').value.trim(),
+        password:          document.getElementById('f-password').value,
+        tiposNotificacion: notificacionesSeleccionadas(),
+        adminId:           usuario.id,
+      };
+      if (!datos.nombre || !datos.email) {
+        mostrarAlerta('error', 'Nombre y email son obligatorios.');
+        return;
+      }
+      if (!editandoId && datos.password.length < 6) {
+        mostrarAlerta('error', 'La contrasena debe tener al menos 6 caracteres.');
+        return;
+      }
+      try {
+        if (editandoId) {
+          await admin.editarCliente(editandoId, datos);
+          mostrarAlerta('success', `Cliente "${datos.nombre}" actualizado.`);
+        } else {
+          await admin.crearCliente(datos);
+          mostrarAlerta('success', `Cliente "${datos.nombre}" creado.`);
+        }
+        cerrarForm();
+        await cargarClientes();
+      } catch (err) { mostrarAlerta('error', err.message); }
+    });
+
+    // ---------- Tabla ----------
+    async function cargarClientes() {
+      clientesCache = await admin.getClientes();
+      renderTabla(clientesCache);
+    }
+
+    function renderTabla(lista) {
+      const container = document.getElementById('tabla-clientes');
+      if (!lista.length) {
+        container.innerHTML = '<div class="empty-state">No hay clientes registrados.</div>';
+        return;
+      }
+      container.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Cliente</th><th>Notificaciones</th><th>Pedidos</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+              ${lista.map(c => `
+                <tr data-id="${c.id}">
+                  <td>
+                    <div class="client-name">${c.nombre}</div>
+                    <div class="client-email">${c.email}</div>
+                  </td>
+                  <td>${(c.tiposNotificacion || []).map(t => `<span class="badge-notif">${t}</span>`).join('') || '—'}</td>
+                  <td>${c.cantidadPedidos}</td>
+                  <td>
+                    <div class="acciones">
+                      <button class="btn btn-outline btn-sm btn-editar" data-id="${c.id}">Editar</button>
+                      <button class="btn btn-danger btn-sm btn-eliminar" data-id="${c.id}" data-nombre="${c.nombre}"
+                        ${c.cantidadPedidos > 0 ? 'title="No se puede eliminar: tiene pedidos"' : ''}>Eliminar</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      container.querySelectorAll('.btn-editar').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const c = clientesCache.find(x => x.id === btn.dataset.id);
+          if (c) abrirForm(c);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // El backend rechaza la eliminacion si el cliente tiene pedidos registrados
+      container.querySelectorAll('.btn-eliminar').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm(`¿Eliminar al cliente "${btn.dataset.nombre}"?`)) return;
+          try {
+            await admin.eliminarCliente(btn.dataset.id, usuario.id);
+            mostrarAlerta('success', `Cliente "${btn.dataset.nombre}" eliminado.`);
+            await cargarClientes();
+          } catch (err) { mostrarAlerta('error', err.message); }
+        });
+      });
+    }
+
+    cargarClientes().catch(err => {
+      document.getElementById('tabla-clientes').innerHTML =
+        `<div class="alert alert-error">Error al cargar: ${err.message}</div>`;
+    });
+  </script>
+</body>
+</html>

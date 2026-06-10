@@ -88,6 +88,80 @@ export const pedidos = {
     }),
 };
 
+// ABM del panel de administracion (productos, categorias, clientes)
+export const admin = {
+  // --- Productos ---
+  getProductos: () =>
+    request(`${BASE}/admin/productos`),
+
+  crearProducto: (datos) =>
+    request(`${BASE}/admin/productos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    }),
+
+  editarProducto: (id, datos) =>
+    request(`${BASE}/admin/productos/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    }),
+
+  eliminarProducto: (id, adminId) =>
+    request(`${BASE}/admin/productos/${id}?adminId=${encodeURIComponent(adminId)}`, {
+      method: 'DELETE',
+    }),
+
+  reactivarProducto: (id, adminId) =>
+    request(`${BASE}/admin/productos/${id}/reactivar?adminId=${encodeURIComponent(adminId)}`, {
+      method: 'PATCH',
+    }),
+
+  // --- Categorias ---
+  crearCategoria: (datos) =>
+    request(`${BASE}/admin/categorias`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    }),
+
+  editarCategoria: (id, datos) =>
+    request(`${BASE}/admin/categorias/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    }),
+
+  eliminarCategoria: (id, adminId) =>
+    request(`${BASE}/admin/categorias/${id}?adminId=${encodeURIComponent(adminId)}`, {
+      method: 'DELETE',
+    }),
+
+  // --- Clientes ---
+  getClientes: () =>
+    request(`${BASE}/admin/clientes`),
+
+  crearCliente: (datos) =>
+    request(`${BASE}/admin/clientes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    }),
+
+  editarCliente: (id, datos) =>
+    request(`${BASE}/admin/clientes/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    }),
+
+  eliminarCliente: (id, adminId) =>
+    request(`${BASE}/admin/clientes/${id}?adminId=${encodeURIComponent(adminId)}`, {
+      method: 'DELETE',
+    }),
+};
+
 // Helpers de sesion
 export const session = {
   get: () => {
