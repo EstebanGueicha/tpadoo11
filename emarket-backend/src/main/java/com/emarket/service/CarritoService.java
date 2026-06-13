@@ -32,6 +32,10 @@ public class CarritoService {
 
     public CarritoResponse agregarItem(String clienteId, String productoId, int cantidad) {
         Producto producto = obtenerProducto(productoId);
+        if (!producto.isActivo()) {
+            throw new EMarketException("El producto '" + producto.getNombre()
+                    + "' ya no esta disponible en el catalogo.");
+        }
         Map<String, Integer> items = carritos.computeIfAbsent(clienteId, k -> new LinkedHashMap<>());
         int cantidadActual = items.getOrDefault(productoId, 0);
         int nuevaCantidad  = cantidadActual + cantidad;

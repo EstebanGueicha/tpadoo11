@@ -1,0 +1,324 @@
+---
+// Panel de administracion: ABM de productos (alta, baja logica, modificacion)
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Market — Admin: Productos</title>
+  <style is:global>
+    @import '../../styles/global.css';
+
+    main { position: relative; z-index: 1; }
+    .page-wrap { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .page-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;
+    }
+    .page-title {
+      font-family: 'Syne', sans-serif; font-size: 1.75rem; font-weight: 800;
+      color: var(--text-bright); letter-spacing: -.03em;
+    }
+    .admin-badge {
+      display: inline-flex; align-items: center; gap: .4rem;
+      background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2);
+      color: var(--warning); font-size: .72rem; font-weight: 700;
+      letter-spacing: .08em; text-transform: uppercase;
+      padding: .25rem .7rem; border-radius: 99px;
+    }
+
+    /* Formulario de alta / edicion */
+    .form-card {
+      background: rgba(13, 16, 32, 0.9); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem;
+      display: none;
+    }
+    .form-card.open { display: block; }
+    .form-card h3 {
+      font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700;
+      color: var(--text-bright); margin-bottom: 1rem;
+    }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem; margin-bottom: 1rem;
+    }
+    .form-actions { display: flex; gap: .7rem; }
+
+    /* Tabla */
+    .tabla-wrap {
+      background: rgba(13, 16, 32, 0.9); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg); overflow: hidden;
+    }
+    .tabla-wrap table { width: 100%; border-collapse: collapse; }
+    .tabla-wrap th {
+      padding: .85rem 1.1rem; background: var(--surface);
+      font-family: 'Syne', sans-serif; font-size: .7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .1em; color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle); text-align: left;
+    }
+    .tabla-wrap td {
+      padding: .9rem 1.1rem; border-bottom: 1px solid rgba(255,255,255,0.03);
+      color: var(--text); vertical-align: middle;
+    }
+    .tabla-wrap tr:last-child td { border-bottom: none; }
+    .tabla-wrap tr:hover td { background: rgba(14, 165, 233, 0.025); }
+    .tabla-wrap tr.inactivo td { opacity: .45; }
+
+    .prod-name { font-weight: 600; font-size: .9rem; color: var(--text-bright); }
+    .prod-desc { font-size: .76rem; color: var(--text-muted); margin-top: .1rem; max-width: 320px; }
+    .amount { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: .9rem; color: var(--text-bright); }
+    .badge-activo   { background: var(--success-dim); color: var(--success); }
+    .badge-inactivo { background: var(--danger-dim);  color: #fca5a5; }
+    .acciones { display: flex; gap: .4rem; flex-wrap: wrap; }
+    .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="nav-placeholder"></nav>
+
+  <main>
+    <div class="page-wrap">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <div class="page-title">Gestion de productos</div>
+          <span class="admin-badge">⚙ Admin</span>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btn-nuevo">+ Nuevo producto</button>
+      </div>
+
+      <div id="alert-box"></div>
+
+      <!-- Formulario alta / edicion -->
+      <div class="form-card" id="form-card">
+        <h3 id="form-title">Nuevo producto</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="f-nombre">Nombre *</label>
+            <input id="f-nombre" type="text" placeholder="Ej: Logitech MX Keys" />
+          </div>
+          <div class="form-group">
+            <label for="f-precio">Precio *</label>
+            <input id="f-precio" type="number" min="1" step="any" placeholder="150000" />
+          </div>
+          <div class="form-group">
+            <label for="f-stock">Stock *</label>
+            <input id="f-stock" type="number" min="0" step="1" placeholder="10" />
+          </div>
+          <div class="form-group">
+            <label for="f-categoria">Categoria *</label>
+            <select id="f-categoria"></select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label for="f-descripcion">Descripcion</label>
+          <input id="f-descripcion" type="text" placeholder="Descripcion breve del producto" />
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary btn-sm" id="btn-guardar">Guardar</button>
+          <button class="btn btn-outline btn-sm" id="btn-cancelar">Cancelar</button>
+        </div>
+      </div>
+
+      <div class="tabla-wrap">
+        <div id="tabla-productos">
+          <div class="empty-state"><span class="spinner"></span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    import { admin, catalogo, session, formatPrecio } from '../../lib/api.js';
+
+    const usuario = session.requireAdmin();
+    if (!usuario) throw new Error('Sin permisos');
+
+    // Navbar admin
+    document.getElementById('nav-placeholder').innerHTML = `
+      <div class="navbar-brand"><a href="/catalogo">E-Market</a></div>
+      <div class="navbar-links">
+        <a href="/catalogo">Catalogo</a>
+        <a href="/admin/pedidos">Pedidos</a>
+        <a href="/admin/productos" class="active">Productos</a>
+        <a href="/admin/categorias">Categorias</a>
+        <a href="/admin/clientes">Clientes</a>
+      </div>
+      <div class="navbar-user">
+        <span style="font-size:.75rem;font-weight:700;color:var(--warning);background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);padding:.2rem .6rem;border-radius:99px;">ADMIN</span>
+        <span class="text-muted" style="font-size:.82rem;">${usuario.nombre}</span>
+        <button class="btn btn-outline btn-sm" id="btn-logout">Salir</button>
+      </div>
+    `;
+    document.getElementById('btn-logout')?.addEventListener('click', () => {
+      session.clear(); window.location.href = '/';
+    });
+
+    // ---------- Estado de la pagina ----------
+    let categoriasPlanas = [];      // [{id, nombre completo con jerarquia}]
+    let editandoId = null;          // null = alta, string = edicion
+
+    const formCard   = document.getElementById('form-card');
+    const formTitle  = document.getElementById('form-title');
+    const alertBox   = document.getElementById('alert-box');
+
+    function mostrarAlerta(tipo, msg) {
+      alertBox.innerHTML = `<div class="alert alert-${tipo}">${msg}</div>`;
+    }
+
+    // Aplana el arbol de categorias (Composite) para el <select>
+    function aplanarCategorias(nodos, prefijo = '') {
+      const out = [];
+      for (const c of nodos) {
+        const etiqueta = prefijo ? `${prefijo} › ${c.nombre}` : c.nombre;
+        out.push({ id: c.id, nombre: etiqueta });
+        out.push(...aplanarCategorias(c.subcategorias || [], etiqueta));
+      }
+      return out;
+    }
+
+    async function cargarCategorias() {
+      const arbol = await catalogo.getCategorias();
+      categoriasPlanas = aplanarCategorias(arbol);
+      document.getElementById('f-categoria').innerHTML =
+        categoriasPlanas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+    }
+
+    // ---------- Formulario ----------
+    function abrirForm(producto = null) {
+      editandoId = producto ? producto.id : null;
+      formTitle.textContent = producto ? `Editar: ${producto.nombre}` : 'Nuevo producto';
+      document.getElementById('f-nombre').value      = producto?.nombre ?? '';
+      document.getElementById('f-descripcion').value = producto?.descripcion ?? '';
+      document.getElementById('f-precio').value      = producto?.precio ?? '';
+      document.getElementById('f-stock').value       = producto?.stock ?? '';
+      if (producto?.categoriaId) document.getElementById('f-categoria').value = producto.categoriaId;
+      formCard.classList.add('open');
+      document.getElementById('f-nombre').focus();
+    }
+
+    function cerrarForm() {
+      formCard.classList.remove('open');
+      editandoId = null;
+    }
+
+    document.getElementById('btn-nuevo').addEventListener('click', () => abrirForm());
+    document.getElementById('btn-cancelar').addEventListener('click', cerrarForm);
+
+    document.getElementById('btn-guardar').addEventListener('click', async () => {
+      alertBox.innerHTML = '';
+      const datos = {
+        nombre:      document.getElementById('f-nombre').value.trim(),
+        descripcion: document.getElementById('f-descripcion').value.trim(),
+        precio:      parseFloat(document.getElementById('f-precio').value),
+        stock:       parseInt(document.getElementById('f-stock').value, 10),
+        categoriaId: document.getElementById('f-categoria').value,
+        adminId:     usuario.id,
+      };
+      if (!datos.nombre || !datos.categoriaId || isNaN(datos.precio) || isNaN(datos.stock)) {
+        mostrarAlerta('error', 'Completa nombre, precio, stock y categoria.');
+        return;
+      }
+      try {
+        if (editandoId) {
+          await admin.editarProducto(editandoId, datos);
+          mostrarAlerta('success', `Producto "${datos.nombre}" actualizado.`);
+        } else {
+          await admin.crearProducto(datos);
+          mostrarAlerta('success', `Producto "${datos.nombre}" creado.`);
+        }
+        cerrarForm();
+        await cargarProductos();
+      } catch (err) {
+        mostrarAlerta('error', err.message);
+      }
+    });
+
+    // ---------- Tabla ----------
+    let productosCache = [];
+
+    async function cargarProductos() {
+      productosCache = await admin.getProductos();
+      renderTabla(productosCache);
+    }
+
+    function renderTabla(lista) {
+      const container = document.getElementById('tabla-productos');
+      if (!lista.length) {
+        container.innerHTML = '<div class="empty-state">No hay productos cargados.</div>';
+        return;
+      }
+      container.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th><th>Categoria</th><th>Precio</th>
+                <th>Stock</th><th>Estado</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${lista.map(p => `
+                <tr class="${p.activo ? '' : 'inactivo'}" data-id="${p.id}">
+                  <td>
+                    <div class="prod-name">${p.nombre}</div>
+                    <div class="prod-desc">${p.descripcion || ''}</div>
+                  </td>
+                  <td style="font-size:.85rem;color:var(--text-muted);">${p.categoriaNombre || '—'}</td>
+                  <td><span class="amount">${formatPrecio(p.precio)}</span></td>
+                  <td>${p.stock}</td>
+                  <td><span class="badge ${p.activo ? 'badge-activo' : 'badge-inactivo'}">${p.activo ? 'ACTIVO' : 'INACTIVO'}</span></td>
+                  <td>
+                    <div class="acciones">
+                      <button class="btn btn-outline btn-sm btn-editar" data-id="${p.id}">Editar</button>
+                      ${p.activo
+                        ? `<button class="btn btn-danger btn-sm btn-eliminar" data-id="${p.id}" data-nombre="${p.nombre}">Eliminar</button>`
+                        : `<button class="btn btn-primary btn-sm btn-reactivar" data-id="${p.id}">Reactivar</button>`}
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      container.querySelectorAll('.btn-editar').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = productosCache.find(x => x.id === btn.dataset.id);
+          if (p) abrirForm(p);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // Baja LOGICA: el producto se marca inactivo, los pedidos historicos se preservan
+      container.querySelectorAll('.btn-eliminar').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm(`¿Eliminar "${btn.dataset.nombre}" del catalogo?\n(Se da de baja logicamente: los pedidos historicos se conservan)`)) return;
+          try {
+            await admin.eliminarProducto(btn.dataset.id, usuario.id);
+            mostrarAlerta('success', `"${btn.dataset.nombre}" dado de baja del catalogo.`);
+            await cargarProductos();
+          } catch (err) { mostrarAlerta('error', err.message); }
+        });
+      });
+
+      container.querySelectorAll('.btn-reactivar').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          try {
+            await admin.reactivarProducto(btn.dataset.id, usuario.id);
+            mostrarAlerta('success', 'Producto reactivado.');
+            await cargarProductos();
+          } catch (err) { mostrarAlerta('error', err.message); }
+        });
+      });
+    }
+
+    // ---------- Init ----------
+    Promise.all([cargarCategorias(), cargarProductos()]).catch(err => {
+      document.getElementById('tabla-productos').innerHTML =
+        `<div class="alert alert-error">Error al cargar: ${err.message}</div>`;
+    });
+  </script>
+</body>
+</html>

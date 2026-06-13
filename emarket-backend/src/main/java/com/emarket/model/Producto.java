@@ -24,6 +24,14 @@ public class Producto {
     private double precio;
     private int stock;
 
+    /**
+     * Baja logica: un producto eliminado por el admin se marca inactivo en lugar
+     * de borrarse fisicamente, para no romper la integridad de pedidos historicos
+     * que lo referencian (ItemCarrito -> Producto).
+     */
+    @Column(nullable = false)
+    private boolean activo = true;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "categoria_id")
     private Categoria categoria;

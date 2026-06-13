@@ -10,6 +10,7 @@ public class ProductoResponse {
     private String descripcion;
     private double precio;
     private int    stock;
+    private boolean activo;
     private String categoriaId;
     private String categoriaNombre;
 
@@ -20,6 +21,7 @@ public class ProductoResponse {
         r.descripcion    = p.getDescripcion();
         r.precio         = p.getPrecio();
         r.stock          = p.getStock();
+        r.activo         = p.isActivo();
         if (p.getCategoria() != null) {
             r.categoriaId     = p.getCategoria().getId();
             r.categoriaNombre = p.getCategoria().getNombre();

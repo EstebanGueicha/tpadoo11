@@ -3,7 +3,8 @@ package com.emarket.service;
 import com.emarket.exception.EMarketException;
 import com.emarket.model.*;
 import com.emarket.patron.observer.Observer;
-import com.emarket.patron.strategy.*;
+import com.emarket.patron.factory.MetodoPagoFactory;
+import com.emarket.patron.strategy.MetodoPago;
 import com.emarket.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,8 +62,8 @@ public class PedidoService {
                 })
                 .sum();
 
-        // PATRON STRATEGY — procesar pago
-        MetodoPago metodoPago = crearMetodoPago(metodoPagoNombre);
+        // PATRON SIMPLE FACTORY + STRATEGY — la factory crea la estrategia, el service la usa
+        MetodoPago metodoPago = MetodoPagoFactory.crear(metodoPagoNombre);
         if (!metodoPago.procesarPago(total)) {
             throw new EMarketException("Pago rechazado. Intente con otro metodo.");
         }
@@ -133,13 +134,4 @@ public class PedidoService {
         return pedidoRepository.findAll();
     }
 
-    private MetodoPago crearMetodoPago(String nombre) {
-        return switch (nombre.toUpperCase()) {
-            case "TARJETA"       -> new TarjetaCredito();
-            case "PAYPAL"        -> new PayPal();
-            case "TRANSFERENCIA" -> new Transferencia();
-            default -> throw new EMarketException(
-                    "Metodo de pago invalido: " + nombre + ". Use TARJETA, PAYPAL o TRANSFERENCIA.");
-        };
-    }
 }

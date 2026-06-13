@@ -1,0 +1,266 @@
+---
+// Panel de administracion: ABM de categorias (jerarquia Composite)
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Market — Admin: Categorias</title>
+  <style is:global>
+    @import '../../styles/global.css';
+
+    main { position: relative; z-index: 1; }
+    .page-wrap { max-width: 1000px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .page-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;
+    }
+    .page-title {
+      font-family: 'Syne', sans-serif; font-size: 1.75rem; font-weight: 800;
+      color: var(--text-bright); letter-spacing: -.03em;
+    }
+    .admin-badge {
+      display: inline-flex; align-items: center; gap: .4rem;
+      background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2);
+      color: var(--warning); font-size: .72rem; font-weight: 700;
+      letter-spacing: .08em; text-transform: uppercase;
+      padding: .25rem .7rem; border-radius: 99px;
+    }
+
+    .form-card {
+      background: rgba(13, 16, 32, 0.9); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem;
+      display: none;
+    }
+    .form-card.open { display: block; }
+    .form-card h3 {
+      font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700;
+      color: var(--text-bright); margin-bottom: 1rem;
+    }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem; margin-bottom: 1rem;
+    }
+    .form-actions { display: flex; gap: .7rem; }
+
+    /* Arbol de categorias */
+    .arbol-wrap {
+      background: rgba(13, 16, 32, 0.9); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg); padding: 1rem 1.25rem;
+    }
+    .cat-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .5rem .6rem; border-radius: var(--radius);
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
+    .cat-row:hover { background: rgba(14, 165, 233, 0.04); }
+    .cat-nombre { font-weight: 600; color: var(--text-bright); font-size: .9rem; display: flex; align-items: center; gap: .5rem; }
+    .cat-meta { font-size: .74rem; color: var(--text-muted); }
+    .acciones { display: flex; gap: .4rem; }
+    .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="nav-placeholder"></nav>
+
+  <main>
+    <div class="page-wrap">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <div class="page-title">Gestion de categorias</div>
+          <span class="admin-badge">⚙ Admin</span>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btn-nueva">+ Nueva categoria</button>
+      </div>
+
+      <div id="alert-box"></div>
+
+      <div class="form-card" id="form-card">
+        <h3 id="form-title">Nueva categoria</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="f-nombre">Nombre *</label>
+            <input id="f-nombre" type="text" placeholder="Ej: Tablets" />
+          </div>
+          <div class="form-group">
+            <label for="f-parent">Categoria padre</label>
+            <select id="f-parent">
+              <option value="">— Sin padre (categoria raiz) —</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary btn-sm" id="btn-guardar">Guardar</button>
+          <button class="btn btn-outline btn-sm" id="btn-cancelar">Cancelar</button>
+        </div>
+      </div>
+
+      <div class="arbol-wrap">
+        <div id="arbol-categorias">
+          <div class="empty-state"><span class="spinner"></span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    import { admin, catalogo, session } from '../../lib/api.js';
+
+    const usuario = session.requireAdmin();
+    if (!usuario) throw new Error('Sin permisos');
+
+    document.getElementById('nav-placeholder').innerHTML = `
+      <div class="navbar-brand"><a href="/catalogo">E-Market</a></div>
+      <div class="navbar-links">
+        <a href="/catalogo">Catalogo</a>
+        <a href="/admin/pedidos">Pedidos</a>
+        <a href="/admin/productos">Productos</a>
+        <a href="/admin/categorias" class="active">Categorias</a>
+        <a href="/admin/clientes">Clientes</a>
+      </div>
+      <div class="navbar-user">
+        <span style="font-size:.75rem;font-weight:700;color:var(--warning);background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);padding:.2rem .6rem;border-radius:99px;">ADMIN</span>
+        <span class="text-muted" style="font-size:.82rem;">${usuario.nombre}</span>
+        <button class="btn btn-outline btn-sm" id="btn-logout">Salir</button>
+      </div>
+    `;
+    document.getElementById('btn-logout')?.addEventListener('click', () => {
+      session.clear(); window.location.href = '/';
+    });
+
+    // ---------- Estado ----------
+    let arbolCache = [];
+    let planasCache = [];      // [{id, nombre, etiqueta, parentId, nivel, productosCount, subcategoriasCount}]
+    let editandoId = null;
+
+    const formCard  = document.getElementById('form-card');
+    const formTitle = document.getElementById('form-title');
+    const alertBox  = document.getElementById('alert-box');
+
+    function mostrarAlerta(tipo, msg) {
+      alertBox.innerHTML = `<div class="alert alert-${tipo}">${msg}</div>`;
+    }
+
+    // Recorre el arbol (Composite) y lo aplana con metadatos de jerarquia
+    function aplanar(nodos, parentId = null, nivel = 0, prefijo = '') {
+      const out = [];
+      for (const c of nodos) {
+        const etiqueta = prefijo ? `${prefijo} › ${c.nombre}` : c.nombre;
+        out.push({
+          id: c.id, nombre: c.nombre, etiqueta, parentId, nivel,
+          productosCount: c.productosCount || 0,
+          subcategoriasCount: (c.subcategorias || []).length,
+        });
+        out.push(...aplanar(c.subcategorias || [], c.id, nivel + 1, etiqueta));
+      }
+      return out;
+    }
+
+    // ---------- Formulario ----------
+    function llenarSelectPadre(excluirId = null) {
+      const select = document.getElementById('f-parent');
+      select.innerHTML = '<option value="">— Sin padre (categoria raiz) —</option>' +
+        planasCache
+          .filter(c => c.id !== excluirId)   // no puede ser su propio padre (el back valida ciclos)
+          .map(c => `<option value="${c.id}">${c.etiqueta}</option>`)
+          .join('');
+    }
+
+    function abrirForm(cat = null) {
+      editandoId = cat ? cat.id : null;
+      formTitle.textContent = cat ? `Editar: ${cat.nombre}` : 'Nueva categoria';
+      llenarSelectPadre(cat?.id ?? null);
+      document.getElementById('f-nombre').value = cat?.nombre ?? '';
+      document.getElementById('f-parent').value = cat?.parentId ?? '';
+      formCard.classList.add('open');
+      document.getElementById('f-nombre').focus();
+    }
+
+    function cerrarForm() {
+      formCard.classList.remove('open');
+      editandoId = null;
+    }
+
+    document.getElementById('btn-nueva').addEventListener('click', () => abrirForm());
+    document.getElementById('btn-cancelar').addEventListener('click', cerrarForm);
+
+    document.getElementById('btn-guardar').addEventListener('click', async () => {
+      alertBox.innerHTML = '';
+      const datos = {
+        nombre:   document.getElementById('f-nombre').value.trim(),
+        parentId: document.getElementById('f-parent').value || null,
+        adminId:  usuario.id,
+      };
+      if (!datos.nombre) { mostrarAlerta('error', 'El nombre es obligatorio.'); return; }
+      try {
+        if (editandoId) {
+          await admin.editarCategoria(editandoId, datos);
+          mostrarAlerta('success', `Categoria "${datos.nombre}" actualizada.`);
+        } else {
+          await admin.crearCategoria(datos);
+          mostrarAlerta('success', `Categoria "${datos.nombre}" creada.`);
+        }
+        cerrarForm();
+        await cargar();
+      } catch (err) { mostrarAlerta('error', err.message); }
+    });
+
+    // ---------- Arbol ----------
+    async function cargar() {
+      arbolCache  = await catalogo.getCategorias();
+      planasCache = aplanar(arbolCache);
+      render();
+    }
+
+    function render() {
+      const container = document.getElementById('arbol-categorias');
+      if (!planasCache.length) {
+        container.innerHTML = '<div class="empty-state">No hay categorias. Crea la primera.</div>';
+        return;
+      }
+      container.innerHTML = planasCache.map(c => `
+        <div class="cat-row">
+          <div>
+            <div class="cat-nombre" style="padding-left:${c.nivel * 1.4}rem;">
+              <span style="color:var(--text-dim)">${c.nivel > 0 ? '└' : '📁'}</span> ${c.nombre}
+            </div>
+            <div class="cat-meta" style="padding-left:${c.nivel * 1.4 + 1.4}rem;">
+              ${c.subcategoriasCount} subcategoria(s) · ${c.productosCount} producto(s)
+            </div>
+          </div>
+          <div class="acciones">
+            <button class="btn btn-outline btn-sm btn-editar" data-id="${c.id}">Editar</button>
+            <button class="btn btn-danger btn-sm btn-eliminar" data-id="${c.id}" data-nombre="${c.nombre}">Eliminar</button>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.btn-editar').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const c = planasCache.find(x => x.id === btn.dataset.id);
+          if (c) abrirForm(c);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // El backend rechaza la eliminacion si la categoria tiene subcategorias o productos
+      container.querySelectorAll('.btn-eliminar').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm(`¿Eliminar la categoria "${btn.dataset.nombre}"?\n(Solo se permite si esta vacia)`)) return;
+          try {
+            await admin.eliminarCategoria(btn.dataset.id, usuario.id);
+            mostrarAlerta('success', `Categoria "${btn.dataset.nombre}" eliminada.`);
+            await cargar();
+          } catch (err) { mostrarAlerta('error', err.message); }
+        });
+      });
+    }
+
+    cargar().catch(err => {
+      document.getElementById('arbol-categorias').innerHTML =
+        `<div class="alert alert-error">Error al cargar: ${err.message}</div>`;
+    });
+  </script>
+</body>
+</html>
